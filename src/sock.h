@@ -34,6 +34,8 @@ extern const struct conn_interface sock_intf;
 
 typedef struct _xmpp_sock_t xmpp_sock_t;
 
+enum { SOCK_READ = 1, SOCK_WRITE = 2 };
+
 void sock_initialize(void);
 void sock_shutdown(void);
 
@@ -59,5 +61,7 @@ int sock_set_keepalive(sock_t sock,
                        int interval,
                        int count,
                        unsigned int user_timeout);
+int sock_wait(
+    const int *fds, int nfds, const int *events, int *revents, int timeout_ms);
 
 #endif /* __LIBSTROPHE_SOCK_H__ */
