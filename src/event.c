@@ -96,6 +96,7 @@ void xmpp_run_once(xmpp_ctx_t *ctx, unsigned long timeout)
     int events[XMPP_MAX_CONNS_PER_CTX];
     int revents[XMPP_MAX_CONNS_PER_CTX];
     int nfds;
+    int nfds_active;
     int ret;
     xmpp_send_queue_t *sq, *tsq;
     int towrite;
@@ -201,6 +202,7 @@ next_item:
 
     /* find events to watch */
     nfds = 0;
+    nfds_active = 0;
     connitem = ctx->connlist;
     while (connitem) {
         if (nfds >= XMPP_MAX_CONNS_PER_CTX) {
@@ -245,6 +247,9 @@ next_item:
             break;
         }
 
+        if (events[nfds] != 0)
+            nfds_active++;
+
         /* Check if there is something in the SSL buffer. */
         if (conn->tls)
             tls_read_bytes += tls_pending(intf);
@@ -254,7 +259,7 @@ next_item:
     }
 
     /* check for events */
-    if (nfds > 0)
+    if (nfds_active > 0)
         ret = sock_wait(fds, nfds, events, revents,
                         (next < timeout) ? next : timeout);
     else {
