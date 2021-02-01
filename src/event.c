@@ -211,9 +211,9 @@ next_item:
                        "XMPP_MAX_CONNS_PER_CTX");
             return;
         }
+        conn = connitem->conn;
         fds[nfds] = conn->sock;
         events[nfds] = 0;
-        conn = connitem->conn;
         intf = &conn->intf;
 
         switch (conn->state) {
