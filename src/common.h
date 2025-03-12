@@ -55,6 +55,13 @@
 #endif
 #endif /* STROPHE_ASSERT */
 
+/** In case you're writing function-like Macros, use the following Macro to
+ *  declare individual variables inside the new Macro.
+ */
+#define STROPHE_TMPVAR__(n, l) n##l
+#define STROPHE_TMPVAR_(n, l) STROPHE_TMPVAR__(n, l)
+#define STROPHE_TMPVAR(n) STROPHE_TMPVAR_(STROPHE_##n##_, __LINE__)
+
 /** handlers **/
 #if (__STDC_VERSION__ >= 202000L)
 typedef void *xmpp_void_handler;
@@ -114,9 +121,16 @@ struct _xmpp_ctx_t {
     xmpp_loop_status_t loop_status;
     xmpp_connlist_t *connlist;
     xmpp_handlist_t *timed_handlers;
+#ifndef _WIN32
+    size_t ncon, ncon_allocated;
+    int *fds, *events, *revents;
+    struct pollfd *pfds;
+#endif
 
     unsigned long timeout;
 };
+
+int ctx_realloc_fds(xmpp_ctx_t *ctx, size_t ncon_allocate);
 
 /* convenience functions for accessing the context */
 void *strophe_alloc(const xmpp_ctx_t *ctx, size_t size);

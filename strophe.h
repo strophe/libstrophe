@@ -147,6 +147,9 @@ typedef struct _xmpp_tlscert_t xmpp_tlscert_t;
 xmpp_ctx_t *xmpp_ctx_new(const xmpp_mem_t *mem, const xmpp_log_t *log);
 void xmpp_ctx_free(xmpp_ctx_t *ctx);
 
+/* shrink the internal memory used to a minimum */
+int xmpp_ctx_shrink(xmpp_ctx_t *ctx);
+
 /* set the verbosity level of the ctx */
 void xmpp_ctx_set_verbosity(xmpp_ctx_t *ctx, int level);
 

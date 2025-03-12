@@ -139,20 +139,27 @@ xmpp_conn_t *xmpp_conn_new(xmpp_ctx_t *ctx)
 {
     xmpp_conn_t *conn = NULL;
     xmpp_connlist_t *tail, *item;
-    int nconn = 0;
+    size_t ncon_allocate;
 
     if (ctx == NULL)
         return NULL;
 
     /* Check that maximum number of connections per context is not exceeded */
-    for (item = ctx->connlist; item; item = item->next) {
-        nconn++;
-    }
-    if (nconn >= XMPP_MAX_CONNS_PER_CTX) {
-        xmpp_error(
-            ctx, "xmpp",
-            "Too many connections in context, increase XMPP_MAX_CONNS_PER_CTX");
-        return NULL;
+    if (ctx->ncon + 1 > ctx->ncon_allocated) {
+        /* Grow by a factor of 2 until 512, then grow by 1.5 */
+        if (ctx->ncon_allocated == 0)
+            ncon_allocate = 1;
+        else if (ctx->ncon_allocated < 512)
+            ncon_allocate = ctx->ncon_allocated * 2;
+        else
+            ncon_allocate = ctx->ncon_allocated + (ctx->ncon_allocated >> 1);
+        if (ncon_allocate < ctx->ncon_allocated) {
+            strophe_error(ctx, "xmpp", "Overflow of maximum connections.");
+            return NULL;
+        }
+        if (ctx_realloc_fds(ctx, ncon_allocate)) {
+            return NULL;
+        }
     }
 
     conn = strophe_alloc(ctx, sizeof(xmpp_conn_t));
@@ -198,7 +205,8 @@ xmpp_conn_t *xmpp_conn_new(xmpp_ctx_t *ctx)
 
         item = strophe_alloc(conn->ctx, sizeof(xmpp_connlist_t));
         if (!item) {
-            strophe_error(conn->ctx, "xmpp", "failed to allocate memory");
+            strophe_error(conn->ctx, "xmpp",
+                          "failed to allocate memory for list entry");
             strophe_free(conn->ctx, conn->lang);
             parser_free(conn->parser);
             strophe_free(conn->ctx, conn);
@@ -211,6 +219,7 @@ xmpp_conn_t *xmpp_conn_new(xmpp_ctx_t *ctx)
                 tail->next = item;
             else
                 conn->ctx->connlist = item;
+            ctx->ncon++;
         }
     }
 
@@ -376,6 +385,7 @@ int xmpp_conn_release(xmpp_conn_t *conn)
         sock_free(conn->xsock);
         strophe_free(ctx, conn);
         released = 1;
+        ctx->ncon--;
     }
 
     return released;

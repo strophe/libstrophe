@@ -992,7 +992,8 @@ static void _tls_sock_wait(tls_t *tls, int error)
     if (error == SSL_ERROR_WANT_WRITE)
         events |= SOCK_WRITE;
     do {
-        ret = sock_wait(&tls->sock, 1, &events, &revents, TLS_TIMEOUT_MSEC);
+        ret =
+            sock_wait(NULL, &tls->sock, 1, &events, &revents, TLS_TIMEOUT_MSEC);
     } while (ret == -1 && errno == EINTR);
 }
 
