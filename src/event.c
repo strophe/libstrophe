@@ -92,11 +92,8 @@ void xmpp_run_once(xmpp_ctx_t *ctx, unsigned long timeout)
     xmpp_connlist_t *connitem;
     xmpp_conn_t *conn;
     struct conn_interface *intf;
-    int fds[XMPP_MAX_CONNS_PER_CTX];
-    int events[XMPP_MAX_CONNS_PER_CTX];
-    int revents[XMPP_MAX_CONNS_PER_CTX];
-    int nfds;
-    int nfds_active;
+    size_t nfds;
+    size_t nfds_active;
     int ret;
     xmpp_send_queue_t *sq, *tsq;
     int towrite;
@@ -205,15 +202,15 @@ next_item:
     nfds_active = 0;
     connitem = ctx->connlist;
     while (connitem) {
-        if (nfds >= XMPP_MAX_CONNS_PER_CTX) {
-            xmpp_error(ctx, "xmpp",
-                       "Too many connections in context, increase "
-                       "XMPP_MAX_CONNS_PER_CTX");
+        if (nfds >= ctx->ncon_allocated) {
+            strophe_error(ctx, "xmpp",
+                          "Too many connections in context, this should not be "
+                          "possible.");
             return;
         }
         conn = connitem->conn;
-        fds[nfds] = conn->sock;
-        events[nfds] = 0;
+        ctx->fds[nfds] = conn->sock;
+        ctx->events[nfds] = 0;
         intf = &conn->intf;
 
         switch (conn->state) {
@@ -224,7 +221,7 @@ next_item:
             /* make sure the timeout hasn't expired */
             if (time_elapsed(conn->timeout_stamp, time_stamp()) <=
                 conn->connect_timeout)
-                events[nfds] |= SOCK_WRITE;
+                ctx->events[nfds] |= SOCK_WRITE;
             else {
                 strophe_info(ctx, "xmpp", "Connection attempt timed out.");
                 ret = _connect_next(conn);
@@ -232,14 +229,14 @@ next_item:
                     conn->error = ETIMEDOUT;
                     conn_disconnect(conn);
                 } else {
-                    FD_SET(conn->sock, &wfds);
+                    ctx->events[nfds] |= SOCK_WRITE;
                 }
             }
             break;
         case XMPP_STATE_CONNECTED:
-            events[nfds] |= SOCK_READ;
+            ctx->events[nfds] |= SOCK_READ;
             if (conn->send_queue_len > 0)
-                events[nfds] |= SOCK_WRITE;
+                ctx->events[nfds] |= SOCK_WRITE;
             break;
         case XMPP_STATE_DISCONNECTED:
             /* do nothing */
@@ -247,7 +244,7 @@ next_item:
             break;
         }
 
-        if (events[nfds] != 0)
+        if (ctx->events[nfds] != 0)
             nfds_active++;
 
         /* Check if there is something in the SSL buffer. */
@@ -260,7 +257,7 @@ next_item:
 
     /* check for events */
     if (nfds_active > 0)
-        ret = sock_wait(fds, nfds, events, revents,
+        ret = sock_wait(ctx, ctx->fds, nfds, ctx->events, ctx->revents,
                         (next < timeout) ? next : timeout);
     else {
         if (timeout > 0)
@@ -288,7 +285,7 @@ next_item:
 
         switch (conn->state) {
         case XMPP_STATE_CONNECTING:
-            if (revents[nfds] & SOCK_WRITE) {
+            if (ctx->revents[nfds] & SOCK_WRITE) {
                 /* connection complete */
 
                 /* check for error */
@@ -312,7 +309,7 @@ next_item:
 
             break;
         case XMPP_STATE_CONNECTED:
-            if ((revents[nfds] & SOCK_READ) || intf->pending(intf)) {
+            if ((ctx->revents[nfds] & SOCK_READ) || intf->pending(intf)) {
 
                 ret = intf->read(intf, buf, STROPHE_MESSAGE_BUFFER_SIZE);
 

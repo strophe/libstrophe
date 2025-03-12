@@ -19,12 +19,7 @@
 #include <string.h>
 #include <sys/types.h>
 
-#ifdef _WIN32
-#include <winsock2.h>
-#include <ws2tcpip.h>
-#include <iphlpapi.h>
-#include <mstcpip.h> /* tcp_keepalive */
-#else
+#ifndef _WIN32
 #include <arpa/inet.h>
 #include <errno.h>
 #include <unistd.h>
@@ -33,7 +28,6 @@
 #include <netinet/tcp.h>
 #include <netdb.h>
 #include <fcntl.h>
-#include <poll.h>
 #endif
 
 #include "common.h"
@@ -460,8 +454,12 @@ int sock_connect_error(sock_t sock)
  *  @return -1 on error (check errno), 0 on timeout, or number of descriptors in
  * ready state otherwise
  */
-int sock_wait(
-    const int *fds, int nfds, const int *events, int *revents, int timeout_ms)
+int sock_wait(xmpp_ctx_t *ctx,
+              const int *fds,
+              int nfds,
+              const int *events,
+              int *revents,
+              int timeout_ms)
 {
 #ifdef _WIN32
     fd_set rfds, wfds;
@@ -506,13 +504,18 @@ int sock_wait(
     }
     return ret;
 #else
-    struct pollfd pfds[XMPP_MAX_CONNS_PER_CTX];
+    struct pollfd *pfds, pfd;
     int ret;
     int i;
 
-    if (nfds > XMPP_MAX_CONNS_PER_CTX) {
-        errno = EINVAL;
-        return -1;
+    if (nfds == 1) {
+        pfds = &pfd;
+    } else {
+        if (ctx == NULL) {
+            errno = EFAULT;
+            return -1;
+        }
+        pfds = ctx->pfds;
     }
 
     for (int i = 0; i < nfds; i++) {

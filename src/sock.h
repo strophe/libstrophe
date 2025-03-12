@@ -20,6 +20,7 @@
 #include <stdio.h>
 
 #ifndef _WIN32
+#include <poll.h>
 typedef int sock_t;
 #define INVALID_SOCKET (-1)
 #else
@@ -61,7 +62,11 @@ int sock_set_keepalive(sock_t sock,
                        int interval,
                        int count,
                        unsigned int user_timeout);
-int sock_wait(
-    const int *fds, int nfds, const int *events, int *revents, int timeout_ms);
+int sock_wait(xmpp_ctx_t *ctx,
+              const int *fds,
+              int nfds,
+              const int *events,
+              int *revents,
+              int timeout_ms);
 
 #endif /* __LIBSTROPHE_SOCK_H__ */
