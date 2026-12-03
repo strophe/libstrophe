@@ -20,6 +20,9 @@
 #include "common.h"
 #include "sock.h"
 
+/* the time (in milliseconds) the TLS handshake may take */
+#define TLS_HANDSHAKE_TIMEOUT 10000
+
 typedef struct _tls tls_t;
 
 typedef struct _dnsname_t dnsname_t;

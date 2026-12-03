@@ -875,14 +875,21 @@ int tls_start(tls_t *tls)
     int error;
     int ret;
     long x509_res;
+    uint64_t started = time_stamp();
 
     /* Since we're non-blocking, loop the connect call until it
-       succeeds or fails */
+       succeeds, fails or runs out of time */
     while (1) {
         ret = SSL_connect(tls->ssl);
         error = ret <= 0 ? SSL_get_error(tls->ssl, ret) : 0;
 
         if (ret == -1 && tls_is_recoverable(NULL, error)) {
+            if (time_elapsed(started, time_stamp()) >= TLS_HANDSHAKE_TIMEOUT) {
+                strophe_error(tls->ctx, "tls", "Handshake timed out");
+                error = SSL_ERROR_SYSCALL;
+                errno = ETIMEDOUT;
+                break;
+            }
             /* wait for something to happen on the sock before looping back */
             _tls_sock_wait(tls, error);
             continue;
