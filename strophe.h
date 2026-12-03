@@ -393,6 +393,8 @@ void xmpp_conn_set_password_callback(xmpp_conn_t *conn,
                                      xmpp_password_callback cb,
                                      void *userdata);
 void xmpp_conn_set_password_retries(xmpp_conn_t *conn, unsigned int retries);
+void xmpp_conn_set_tls_handshake_timeout(xmpp_conn_t *conn,
+                                         unsigned int timeout);
 const char *xmpp_conn_get_keyfile(const xmpp_conn_t *conn);
 void xmpp_conn_set_client_cert(xmpp_conn_t *conn,
                                const char *cert,

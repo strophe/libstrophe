@@ -112,6 +112,7 @@ struct _tls {
     void *channel_binding_data;
     size_t channel_binding_size;
     FILE *keylogfile;
+    unsigned int handshake_timeout;
     int lasterror;
 };
 
@@ -615,6 +616,7 @@ tls_t *tls_new(xmpp_conn_t *conn)
 
         tls->ctx = conn->ctx;
         tls->sock = conn->sock;
+        tls->handshake_timeout = conn->tls_handshake_timeout;
 #if OPENSSL_VERSION_NUMBER < 0x10100000L
         tls->ssl_ctx = SSL_CTX_new(SSLv23_client_method());
 #else
@@ -875,14 +877,22 @@ int tls_start(tls_t *tls)
     int error;
     int ret;
     long x509_res;
+    uint64_t started = time_stamp();
 
     /* Since we're non-blocking, loop the connect call until it
-       succeeds or fails */
+       succeeds, fails or runs out of time */
     while (1) {
         ret = SSL_connect(tls->ssl);
         error = ret <= 0 ? SSL_get_error(tls->ssl, ret) : 0;
 
         if (ret == -1 && tls_is_recoverable(NULL, error)) {
+            if (tls->handshake_timeout != 0 &&
+                time_elapsed(started, time_stamp()) >= tls->handshake_timeout) {
+                strophe_error(tls->ctx, "tls", "Handshake timed out");
+                error = SSL_ERROR_SYSCALL;
+                errno = ETIMEDOUT;
+                break;
+            }
             /* wait for something to happen on the sock before looping back */
             _tls_sock_wait(tls, error);
             continue;

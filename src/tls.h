@@ -20,6 +20,14 @@
 #include "common.h"
 #include "sock.h"
 
+#ifndef TLS_DEFAULT_HANDSHAKE_TIMEOUT
+/** @def TLS_DEFAULT_HANDSHAKE_TIMEOUT
+ *  @brief The default time (in milliseconds) the TLS handshake may take.
+ *  Set to 0 to disable the timeout.
+ */
+#define TLS_DEFAULT_HANDSHAKE_TIMEOUT 10000
+#endif
+
 typedef struct _tls tls_t;
 
 typedef struct _dnsname_t dnsname_t;

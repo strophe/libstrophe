@@ -161,6 +161,7 @@ xmpp_conn_t *xmpp_conn_new(xmpp_ctx_t *ctx)
 
         /* default timeouts */
         conn->connect_timeout = CONNECT_TIMEOUT;
+        conn->tls_handshake_timeout = TLS_DEFAULT_HANDSHAKE_TIMEOUT;
 
         conn->lang = strophe_strdup(conn->ctx, "en");
         if (!conn->lang) {
@@ -509,6 +510,26 @@ void xmpp_conn_set_password_retries(xmpp_conn_t *conn, unsigned int retries)
         conn->password_retries = 1;
     else
         conn->password_retries = retries;
+}
+
+/** Set the maximum time the TLS handshake may take.
+ *
+ *  The TLS handshake runs in blocking mode and would otherwise wait
+ *  indefinitely for the peer. This bounds that wait. Set the timeout to
+ *  0 to disable it and wait forever (might lead to infinite loop).
+ *
+ *  Must be called before the connection is established.
+ *
+ *  @param conn    a   Strophe connection object
+ *  @param timeout The maximum time (in milliseconds) the TLS handshake
+ *                  may take; 0 disables the timeout.
+ *
+ *  @ingroup TLS
+ */
+void xmpp_conn_set_tls_handshake_timeout(xmpp_conn_t *conn,
+                                         unsigned int timeout)
+{
+    conn->tls_handshake_timeout = timeout;
 }
 
 /** Retrieve the path of the key file that shall be unlocked.

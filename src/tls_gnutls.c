@@ -630,6 +630,8 @@ const void *tls_get_channel_binding_data(tls_t *tls, size_t *size)
 int tls_start(tls_t *tls)
 {
     sock_set_blocking(tls->conn->sock);
+    gnutls_handshake_set_timeout(tls->session,
+                                 tls->conn->tls_handshake_timeout);
     tls->lasterror = gnutls_handshake(tls->session);
     sock_set_nonblocking(tls->conn->sock);
 

@@ -335,6 +335,7 @@ struct _xmpp_conn_t {
 
     /* timeouts */
     unsigned int connect_timeout;
+    unsigned int tls_handshake_timeout;
 
     /* event handlers */
 
