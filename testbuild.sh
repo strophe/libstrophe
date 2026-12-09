@@ -5,6 +5,7 @@ errfile="../../testerr.log"
 
 err_out() {
   tail $logfile
+  tail test-suite.log
   exit 1
 }
 
