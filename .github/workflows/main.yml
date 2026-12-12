@@ -197,3 +197,8 @@ jobs:
         run: |
           make format
           git diff --exit-code
+      - name: Check meta files are up-to-date
+        run: |
+          git fetch --tags
+          make update-release
+          git diff --exit-code

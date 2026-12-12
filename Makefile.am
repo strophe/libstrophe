@@ -348,6 +348,14 @@ test-release-all: dist-archives
 		tar xzf $(PACKAGE_TARNAME)-$(PACKAGE_VERSION).tar.gz  && pushd $(PACKAGE_TARNAME)-$(PACKAGE_VERSION) && ./testbuild.sh && popd && rm -rf $(PACKAGE_TARNAME)-$(PACKAGE_VERSION) && \
 		echo "Success" && popd
 
+PACKAGE_VERSION_TAG_DATE = `git log --pretty="%cs" -n1 $(PACKAGE_VERSION)`
+PACKAGE_VERSION_SHORT = `echo $(PACKAGE_VERSION) | cut -d '.' -f 1-2`
+update-release:
+	sed -e "s/LIBSTROPHE_R_V_REVISION/$(PACKAGE_VERSION)/g" \
+		-e "s/LIBSTROPHE_R_V_CREATED/$(PACKAGE_VERSION_TAG_DATE)/g" \
+		$(top_srcdir)/docs/doap.xml.in > $(top_srcdir)/doap.xml
+	sed -e "s/PACKAGE_VERSION_SHORT/$(PACKAGE_VERSION_SHORT)/g" $(top_srcdir)/docs/Doxyfile.in > $(top_srcdir)/Doxyfile
+
 docs:
 	@SRCDIR=$(top_srcdir) doxygen -q $(top_srcdir)/Doxyfile
 
