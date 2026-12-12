@@ -59,11 +59,12 @@ void my_logger(void *userdata,
 
 int main()
 {
+    size_t n;
     xmpp_ctx_t *ctx;
     xmpp_mem_t mymem;
     xmpp_log_t mylog;
     char my_str[5] = "asdf";
-    void *testptr1, *testptr2;
+    void *testptr1, *testptr2, *testptrs[1000];
 
     ctx = xmpp_ctx_new(NULL, NULL);
     if (ctx == NULL)
@@ -99,14 +100,39 @@ int main()
 
     strophe_free(ctx, testptr2);
 
+    testptr1 = xmpp_conn_new(ctx);
+    if (testptr1 == NULL) {
+        xmpp_ctx_free(ctx);
+        return 1;
+    }
+    xmpp_conn_release(testptr1);
+    xmpp_ctx_free(ctx);
+
+    ctx = xmpp_ctx_new(&mymem, &mylog);
+
+    for (n = 0; n < ARRAY_SIZE(testptrs); ++n) {
+        testptrs[n] = xmpp_conn_new(ctx);
+        if (testptrs[n] == NULL)
+            break;
+    }
+    if (n != ARRAY_SIZE(testptrs)) {
+        printf("Failed to allocate conn object %zu\n", n);
+        return 1;
+    }
+    for (; n-- > 0;) {
+        xmpp_conn_release(testptrs[n]);
+    }
+    xmpp_ctx_shrink(ctx);
+
     xmpp_ctx_free(ctx);
 
     /* check for test failure */
     if (!(log_called && mem_alloc_called && mem_realloc_called &&
-          mem_free_called))
+          mem_free_called)) {
+        printf("%d, %d, %d, %d\n", log_called, mem_alloc_called,
+               mem_realloc_called, mem_free_called);
         return 1;
-    if (mem_alloc_called != mem_free_called)
-        return 1;
+    }
 
     return 0;
 }

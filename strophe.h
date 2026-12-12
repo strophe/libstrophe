@@ -118,6 +118,12 @@ extern "C" {
  */
 #define XMPP_EINT -3
 
+/* limits */
+/** @def XMPP_MAX_CONNS_PER_CTX
+ *  Maximum number of connections per context.
+ */
+#define XMPP_MAX_CONNS_PER_CTX 256
+
 /* initialization and shutdown */
 void xmpp_initialize(void);
 void xmpp_shutdown(void);
@@ -140,6 +146,9 @@ typedef struct _xmpp_tlscert_t xmpp_tlscert_t;
 
 xmpp_ctx_t *xmpp_ctx_new(const xmpp_mem_t *mem, const xmpp_log_t *log);
 void xmpp_ctx_free(xmpp_ctx_t *ctx);
+
+/* shrink the internal memory used to a minimum */
+int xmpp_ctx_shrink(xmpp_ctx_t *ctx);
 
 /* set the verbosity level of the ctx */
 void xmpp_ctx_set_verbosity(xmpp_ctx_t *ctx, int level);
