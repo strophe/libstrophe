@@ -489,6 +489,72 @@ xmpp_ctx_t *xmpp_ctx_new(const xmpp_mem_t *mem, const xmpp_log_t *log)
     return ctx;
 }
 
+static void *
+_strophe_reallocarray(const xmpp_ctx_t *ctx, void *p, size_t nmemb, size_t size)
+{
+    size_t sz = nmemb * size;
+    if (sz < nmemb || sz < size) {
+        strophe_error(ctx, "xmpp", "Overflow of realloc prevented.");
+        return NULL;
+    }
+    return strophe_realloc(ctx, p, sz);
+}
+
+#define CHECKED_REALLOC(c, name, n, err_lbl)                                 \
+    do {                                                                     \
+        void *STROPHE_TMPVAR(tmp) =                                          \
+            _strophe_reallocarray((c), (c)->name, (n), sizeof(((c)->name))); \
+        if (STROPHE_TMPVAR(tmp) == NULL) {                                   \
+            strophe_error((c), "xmpp", "Could not realloc '" #name "'");     \
+            goto err_lbl;                                                    \
+        }                                                                    \
+        (c)->name = STROPHE_TMPVAR(tmp);                                     \
+    } while (0)
+
+int ctx_realloc_fds(xmpp_ctx_t *ctx, size_t ncon_allocate)
+{
+    if (ncon_allocate == 0) {
+        strophe_free_and_null(ctx, ctx->pfds);
+        strophe_free_and_null(ctx, ctx->revents);
+        strophe_free_and_null(ctx, ctx->events);
+        strophe_free_and_null(ctx, ctx->fds);
+    } else {
+        CHECKED_REALLOC(ctx, fds, ncon_allocate, error_all);
+        CHECKED_REALLOC(ctx, events, ncon_allocate, error_out);
+        CHECKED_REALLOC(ctx, revents, ncon_allocate, error_out);
+        CHECKED_REALLOC(ctx, pfds, ncon_allocate, error_out);
+    }
+    ctx->ncon_allocated = ncon_allocate;
+    return 0;
+error_out:
+    /* At least the first element has been shrunk, update the number of elements
+     * in order to prevent out-of-bounds memory accesses.
+     */
+    if (ncon_allocate < ctx->ncon_allocated) {
+        strophe_error(ctx, "xmpp", "Shrink failed.");
+        ctx->ncon_allocated = ncon_allocate;
+    }
+error_all:
+    return 1;
+}
+
+/** Shrink the dynamically sized parts of a Strophe context object to the
+ *  minimal size.
+ *
+ *  This can be useful if the number of connections grows sporadically
+ *  but then drops again for a larger amount of time.
+ *
+ *  @param ctx a Strophe context object
+ *
+ *  @return 0 on success, 1 on error
+ *
+ *  @ingroup Context
+ */
+int xmpp_ctx_shrink(xmpp_ctx_t *ctx)
+{
+    return ctx_realloc_fds(ctx, ctx->ncon);
+}
+
 /** Free a Strophe context object that is no longer in use.
  *
  *  @param ctx a Strophe context object
@@ -498,6 +564,7 @@ xmpp_ctx_t *xmpp_ctx_new(const xmpp_mem_t *mem, const xmpp_log_t *log)
 void xmpp_ctx_free(xmpp_ctx_t *ctx)
 {
     /* mem and log are owned by their suppliers */
+    ctx_realloc_fds(ctx, 0);
     xmpp_rand_free(ctx, ctx->rand);
     strophe_free(ctx, ctx); /* pull the hole in after us */
 }
