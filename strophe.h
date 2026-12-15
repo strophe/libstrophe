@@ -187,8 +187,7 @@ typedef struct _xmpp_sm_t xmpp_sm_state_t;
 /* connection flags */
 #define XMPP_CONN_FLAG_DISABLE_TLS (1UL << 0)
 #define XMPP_CONN_FLAG_MANDATORY_TLS (1UL << 1)
-#define XMPP_CONN_FLAG_LEGACY_SSL (1UL << 2)
-#define XMPP_CONN_FLAG_DIRECT_TLS XMPP_CONN_FLAG_LEGACY_SSL
+#define XMPP_CONN_FLAG_DIRECT_TLS (1UL << 2)
 /** @def XMPP_CONN_FLAG_TRUST_TLS
  *  Trust server's certificate even if it is invalid.
  */
@@ -756,6 +755,7 @@ void xmpp_rand_nonce(xmpp_rand_t *rand, char *output, size_t len);
  * @param x The function that can be used as a replacement or 'internal' if
  * there is no replacement
  */
+#ifndef XMPP_DEPRECATED
 #if defined(__GNUC__)
 #if (__GNUC__ * 100 + __GNUC_MINOR__ >= 405)
 #define XMPP_DEPRECATED(x) __attribute__((deprecated("replaced by " #x)))
@@ -767,6 +767,30 @@ void xmpp_rand_nonce(xmpp_rand_t *rand, char *output, size_t len);
 #else
 #define XMPP_DEPRECATED(x)
 #endif
+#endif /* XMPP_DEPRECATED */
+
+
+/**
+ * XMPP_DEPRECATED_PRAGMA(x) macro to show a compiler warning for deprecated macros
+ *
+ * @param x The macro that can be used as a replacement or 'internal' if
+ * there is no replacement
+ */
+#ifndef XMPP_DEPRECATED_PRAGMA
+#if defined(__GNUC__) && (__GNUC__ * 100 + __GNUC_MINOR__ >= 405)
+#define PRIVATE_XMPP_DEPRECATED_PRAGMA(s) _Pragma(#s)
+#define XMPP_DEPRECATED_PRAGMA(s) PRIVATE_XMPP_DEPRECATED_PRAGMA(GCC warning s)
+#elif defined(_MSC_VER) && _MSC_VER >= 1500
+#define XMPP_DEPRECATED_PRAGMA(s) __pragma(message(s))
+#else
+#define XMPP_DEPRECATED_PRAGMA(s)
+#endif
+#endif /* XMPP_DEPRECATED_PRAGMA */
+
+#define XMPP_CONN_FLAG_LEGACY_SSL                                          \
+    XMPP_DEPRECATED_PRAGMA("XMPP_CONN_FLAG_LEGACY_SSL is deprecated, use " \
+                           "XMPP_CONN_FLAG_DIRECT_TLS instead.")           \
+    XMPP_CONN_FLAG_DIRECT_TLS
 
 XMPP_DEPRECATED(internal) void *xmpp_alloc(const xmpp_ctx_t *ctx, size_t size);
 XMPP_DEPRECATED(internal)

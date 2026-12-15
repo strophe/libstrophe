@@ -215,10 +215,10 @@ static void usage(int exit_code)
             "  --disable-tls            Disable TLS.\n"
             "  --mandatory-tls          Deny plaintext connection.\n"
             "  --trust-tls              Trust TLS certificate.\n"
-            "  --legacy-ssl             Use old style SSL.\n"
+            "  --direct-tls             Use direct TLS instead of STARTTLS.\n"
             "  --legacy-auth            Allow legacy authentication.\n"
             "Note: --disable-tls conflicts with --mandatory-tls or "
-            "--legacy-ssl\n"
+            "--direct-tls\n"
             "  --zlib                   Enable compression via zlib.\n"
             "  --dont-reset             When using zlib, don't do a full-flush "
             "after compression.\n");
@@ -247,8 +247,10 @@ int main(int argc, char **argv)
             flags |= XMPP_CONN_FLAG_MANDATORY_TLS;
         else if (strcmp(argv[i], "--trust-tls") == 0)
             flags |= XMPP_CONN_FLAG_TRUST_TLS;
+        else if (strcmp(argv[i], "--direct-tls") == 0)
+            flags |= XMPP_CONN_FLAG_DIRECT_TLS;
         else if (strcmp(argv[i], "--legacy-ssl") == 0)
-            flags |= XMPP_CONN_FLAG_LEGACY_SSL;
+            flags |= XMPP_CONN_FLAG_DIRECT_TLS;
         else if (strcmp(argv[i], "--legacy-auth") == 0)
             flags |= XMPP_CONN_FLAG_LEGACY_AUTH;
         else if (strcmp(argv[i], "--zlib") == 0)
@@ -267,6 +269,8 @@ int main(int argc, char **argv)
             tcp_keepalive = 1;
         else
             break;
+        if (strcmp(argv[i], "--legacy-ssl") == 0)
+           fprintf(stderr, "Option '--legacy-ssl' has been deprecated, use '--direct-tls' instead.\n");
     }
     if ((!jid && !key) || (argc - i) > 2) {
         usage(1);
