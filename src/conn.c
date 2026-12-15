@@ -512,6 +512,23 @@ void xmpp_conn_set_password_retries(xmpp_conn_t *conn, unsigned int retries)
         conn->password_retries = retries;
 }
 
+/** Set the maximum time a connection attempt may take.
+ *
+ *  The time to wait (in milliseconds) for a connection attempt to succeed
+ *  or error.  The default is 5 seconds.
+ *
+ *  Must be called before the connection is established.
+ *
+ *  @param conn    a   Strophe connection object
+ *  @param timeout The maximum time (in milliseconds) a connection attempt
+ *                  may take; can not be 0.
+ */
+void xmpp_conn_set_timeout(xmpp_conn_t *conn, unsigned int timeout)
+{
+    if (timeout)
+        conn->connect_timeout = timeout;
+}
+
 /** Set the maximum time the TLS handshake may take.
  *
  *  The TLS handshake runs in blocking mode and would otherwise wait
